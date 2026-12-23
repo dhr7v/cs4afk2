@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f14" />
+<title>CS2 Accept</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #0b0f14;
+    color: #e8eef5;
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 16px;
+    gap: 12px;
+  }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: 0.2px; }
+  .status { font-size: 13px; color: #8fa3b8; }
+  .status.ok { color: #58d68d; }
+  .status.err { color: #ff7b72; }
+  .panel {
+    background: #121821;
+    border: 1px solid #1f2937;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .label { font-size: 13px; color: #8fa3b8; }
+  .value { font-size: 14px; font-variant-numeric: tabular-nums; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    border: 0;
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    background: #1f6feb;
+    color: #fff;
+    transition: background 120ms ease, transform 60ms ease;
+  }
+  button:active { transform: scale(0.99); }
+  button:disabled { background: #1b2430; color: #5b6b7f; cursor: not-allowed; }
+  button.secondary { background: #1b2430; color: #c7d2de; }
+  .hint { font-size: 12px; color: #6b7c90; }
+  .error { font-size: 13px; color: #ff7b72; white-space: pre-wrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #5b6b7f; display: inline-block; margin-right: 6px; }
+  .dot.live { background: #58d68d; }
+  .dot.busy { background: #e3b341; }
+  footer { margin-top: auto; font-size: 11px; color: #4d5b6b; text-align: center; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>CS2 Accept</h1>
+    <span class="status" id="status"><span class="dot"></span><span id="statusText">connecting…</span></span>
+  </header>
+
+  <div class="panel">
+    <div class="row">
+      <span class="label">Event</span>
+      <span class="value" id="eventId">—</span>
+    </div>
+    <div class="row">
+      <span class="label">State</span>
+      <span class="value" id="state">—</span>
+    </div>
+    <div id="error" class="error" hidden></div>
+    <button id="accept" disabled>Accept match</button>
+    <div class="hint">Click only when the button is green and the game is focused. Stale targets are rejected.</div>
+  </div>
+
+  <footer>cs2afk 3.0.0</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // The pairing key travels in the URL fragment so it stays out of logs and
+  // referrers; the SPA copies it into the X-CS2AFK-Key header.
+  function keyFromFragment() {
+    return decodeURIComponent(window.location.hash.replace(/^#/, ""));
+  }
+
+  const KEY = keyFromFragment();
+  const statusEl = document.getElementById("statusText");
+  const dotEl = document.querySelector("#status .dot");
+  const eventEl = document.getElementById("eventId");
+  const stateEl = document.getElementById("state");
+  const acceptBtn = document.getElementById("accept");
+  const errorEl = document.getElementById("error");
+
+  let lastEventId = null;
+  let accepting = false;
+
+  function setStatus(kind, text) {
+    statusEl.className = "status " + kind;
+    dotEl.className = "dot " + (kind === "ok" ? "live" : kind === "busy" ? "busy" : "");
+    statusEl.textContent = text;
+  }
+
+  function showError(message) {
+    errorEl.hidden = false;
+    errorEl.textContent = message || "";
+  }
+
+  function clearError() {
+    errorEl.hidden = true;
+    errorEl.textContent = "";
+  }
+
+  function applyState(data) {
+    if (!data) return;
+    lastEventId = data.event_id;
+    eventEl.textContent = String(data.event_id);
+    if (data.error) {
+      stateEl.textContent = "error";
+      setStatus("err", "capture error");
+      showError(data.error);
+      acceptBtn.disabled = true;
+      return;
+    }
+    clearError();
+    if (data.can_accept) {
+      stateEl.textContent = "ready";
+      setStatus("ok", "ready");
+      acceptBtn.disabled = false;
+      acceptBtn.textContent = "Accept match";
+    } else {
+      stateEl.textContent = "watching";
+      setStatus("", "watching");
+      acceptBtn.disabled = true;
+      acceptBtn.textContent = "Waiting for button…";
+    }
+  }
+
+  async function refresh() {
+    if (!KEY) {
+      setStatus("err", "no key");
+      showError("No pairing key. Scan the QR code or open the link the desktop app showed.");
+      acceptBtn.disabled = true;
+      return;
+    }
+    try {
+      const res = await fetch("/status", { headers: { "X-CS2AFK-Key": KEY } });
+      if (res.status === 401) {
+        setStatus("err", "unauthorized");
+        showError("Unauthorized. Re-scan the QR code to get a fresh link.");
+        acceptBtn.disabled = true;
+        return;
+      }
+      if (!res.ok) throw new Error("status " + res.status);
+      applyState(await res.json());
+    } catch (err) {
+      setStatus("err", "offline");
+      showError("Cannot reach the desktop: " + err.message);
+      acceptBtn.disabled = true;
+    }
+  }
+
+  async function accept() {
+    if (accepting || acceptBtn.disabled) return;
+    if (lastEventId === null) return;
+    accepting = true;
+    acceptBtn.disabled = true;
+    acceptBtn.textContent = "Accepting…";
+    clearError();
+    try {
+      const res = await fetch("/accept", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CS2AFK-Key": KEY },
+        body: JSON.stringify({ event_id: lastEventId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        // Target moved or was consumed: re-sync and wait for a fresh event.
+        setStatus("", "re-syncing");
+        showError(data.error || "The detected button is no longer available.");
+        await refresh();
+      } else if (res.ok) {
+        setStatus("ok", "clicked");
+        showError("");
+        await refresh();
+      } else if (res.status === 429) {
+        setStatus("err", "rate limited");
+        showError(data.error || "Too many requests.");
+        await refresh();
+      } else {
+        setStatus("err", "failed");
+        showError(data.error || ("request failed: " + res.status));
+        await refresh();
+      }
+    } catch (err) {
+      setStatus("err", "offline");
+      showError("Cannot reach the desktop: " + err.message);
+    } finally {
+      accepting = false;
+      // Re-enable only if the server still says ready.
+      acceptBtn.disabled = true;
+      setTimeout(refresh, 1200);
+    }
+  }
+
+  acceptBtn.addEventListener("click", accept);
+
+  // Live updates over SSE; fall back to polling when the stream is unavailable.
+  function connectStream() {
+    if (!typeof window.EventSource === "function") {
+      setInterval(refresh, 1000);
+      return;
+    }
+    try {
+      const es = new EventSource("/events");
+      es.addEventListener("update", (ev) => { try { applyState(JSON.parse(ev.data)); } catch (_) {} });
+      es.onerror = () => {
+        // EventSource auto-reconnects; mark offline in the meantime.
+        if (es.readyState === EventSource.CLOSED) {
+          setStatus("err", "reconnecting");
+        }
+      };
+    } catch (_) {
+      setInterval(refresh, 1000);
+    }
+  }
+
+  refresh();
+  connectStream();
+  setInterval(refresh, 2000);
+})();
+</script>
+</body>
+</html>

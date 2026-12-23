@@ -1,0 +1,5 @@
+# Build artifacts
+/target/
+
+# Local store (config, devices, TLS identity, audit log)
+*.local
