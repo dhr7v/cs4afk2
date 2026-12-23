@@ -59,7 +59,7 @@ fn snapshot_json(gate: &VisualGate) -> String {
         ("can_accept".into(), json::Value::Bool(snap.can_accept)),
         (
             "error".into(),
-            snap.error.map(|e| json::Value::Str(e)).unwrap_or(json::Value::Null),
+            snap.error.map(json::Value::Str).unwrap_or(json::Value::Null),
         ),
     ]))
 }

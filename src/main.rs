@@ -349,7 +349,8 @@ fn matcher_selftest() -> usize {
         "button with dark text gaps detected");
 
     // 3. Rejections: non-green, off-center, oversized, empty.
-    let cases: Vec<Vec<(u32, u32, u32, u32, [u8; 4])>> = vec![
+    type RectPx = (u32, u32, u32, u32, [u8; 4]);
+    let cases: Vec<Vec<RectPx>> = vec![
         vec![(210, 180, 180, 48, [81, 100, 53, 255])],
         vec![(0, 180, 100, 40, [81, 182, 53, 255])],
         vec![(250, 150, 100, 100, [81, 182, 53, 255])],

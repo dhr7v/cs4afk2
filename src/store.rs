@@ -236,8 +236,8 @@ fn rotate_events(path: &Path) {
         .map(|e| format!(".{}", e.to_string_lossy()))
         .unwrap_or_else(|| ".jsonl".into());
     for i in (2..4).rev() {
-        let from = parent.join(format!("{}{}.{}", stem, format!(".{}", i - 1), ext));
-        let to = parent.join(format!("{}{}.{}", stem, format!(".{}", i), ext));
+        let from = parent.join(format!("{stem}.{}{}", i - 1, ext));
+        let to = parent.join(format!("{stem}.{}{}", i, ext));
         let _ = fs::rename(&from, &to);
     }
     let _ = fs::rename(parent.join(format!("{}{}", stem, ext)), parent.join(format!("{}.1{}", stem, ext)));

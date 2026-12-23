@@ -191,6 +191,7 @@ pub fn detect(pixels: &[u8], width: u32, height: u32, step: u32) -> Option<Detec
 /// Template match score: mean absolute difference between a template and the
 /// frame region, normalised to 0..1 (0 = identical). Used when a template is
 /// supplied by the store (`template.png`).
+#[allow(clippy::too_many_arguments)]
 pub fn template_score(
     frame: &[u8],
     fw: u32,

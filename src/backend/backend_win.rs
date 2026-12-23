@@ -167,7 +167,7 @@ pub fn capture_region(
                             windows::Win32::Graphics::Gdi::DIB_RGB_COLORS,
                         )
                     };
-                    result = if lines == height as i32 {
+                    result = if lines == height {
                         Ok(Frame {
                             width: width as u32,
                             height: height as u32,
@@ -186,7 +186,7 @@ pub fn capture_region(
 
     if let Some(old) = old {
         unsafe {
-            windows::Win32::Graphics::Gdi::SelectObject(dc, old.into());
+            windows::Win32::Graphics::Gdi::SelectObject(dc, old);
         }
     }
     if let Some(bitmap) = bitmap {

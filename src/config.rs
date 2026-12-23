@@ -126,10 +126,7 @@ mod tests {
         let dir = std::env::temp_dir().join("cs2afk-cfg-test");
         let _ = fs::create_dir_all(&dir);
         let path = dir.join("config.toml");
-        let mut cfg = Config::default();
-        cfg.port = 9001;
-        cfg.lan_only = true;
-        cfg.webhook_url = Some("https://ntfy.sh/x".into());
+        let cfg = Config { port: 9001, lan_only: true, webhook_url: Some("https://ntfy.sh/x".into()), ..Config::default() };
         cfg.save(&path).unwrap();
         let loaded = Config::load(&path);
         assert_eq!(loaded.port, 9001);

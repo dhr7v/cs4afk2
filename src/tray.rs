@@ -280,7 +280,7 @@ unsafe extern "system" fn qr_wndproc(
             }
         }
         unsafe {
-            let _ = EndPaint(hwnd, &mut ps);
+            let _ = EndPaint(hwnd, &ps);
         }
         return windows::Win32::Foundation::LRESULT(0);
     }

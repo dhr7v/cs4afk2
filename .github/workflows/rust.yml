@@ -38,10 +38,9 @@ jobs:
       - name: Test
         run: cargo test --verbose
 
-      # Non-blocking: Windows-only lints can't be verified on every local host,
-      # so a clippy warning surfaces without blocking the release.
+      # Clippy is a real gate: all lints are fixed and verified on both the host and
+      # the Windows target, so `-D warnings` blocks on regressions.
       - name: Clippy
-        continue-on-error: true
         run: cargo clippy --release --all-targets -- -D warnings
 
       - name: Check artifact size
