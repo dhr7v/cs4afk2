@@ -1,0 +1,87 @@
+name: rust
+
+# Builds the Windows-only Rust release and publishes a GitHub Release on v* tags.
+# The Windows build must run on a Windows runner: the crate uses Win32/DXGI and
+# `ring`, which needs the MSVC toolchain (present on windows-latest). Do not move
+# the build job to a non-Windows runner.
+#
+# NOTE on distribution: the default windows-msvc build links the dynamic MSVC
+# runtime, so end users may need the VC++ redistributable. For a standalone exe
+# add `-C target-feature=+crt-static` via RUSTFLAGS (untested here; verify before
+# shipping to clean machines).
+
+on:
+  push:
+    branches: [main, rewrite]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build & test (windows-x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build (release)
+        run: cargo build --release --verbose
+
+      - name: Test
+        run: cargo test --verbose
+
+      # Non-blocking: Windows-only lints can't be verified on every local host,
+      # so a clippy warning surfaces without blocking the release.
+      - name: Clippy
+        continue-on-error: true
+        run: cargo clippy --release --all-targets -- -D warnings
+
+      - name: Check artifact size
+        shell: pwsh
+        run: |
+          $exe = "target/release/cs2afk.exe"
+          if (-not (Test-Path $exe)) { throw "missing target/release/cs2afk.exe" }
+          $size = (Get-Item $exe).Length
+          Write-Host "cs2afk.exe = $size bytes ($([math]::Round($size / 1MB, 2)) MB)"
+          if ($size -gt 100MB) { throw "release artifact exceeds 100 MB" }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "target\release\cs2afk.exe", "README.md" -DestinationPath "cs2afk-windows-x64.zip"
+          Copy-Item "target\release\cs2afk.exe" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cs2afk-windows-x64
+          path: |
+            cs2afk.exe
+            cs2afk-windows-x64.zip
+          if-no-files-found: error
+
+  release:
+    name: publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cs2afk-windows-x64
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" cs2afk.exe cs2afk-windows-x64.zip --verify-tag --generate-notes
