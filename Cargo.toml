@@ -32,9 +32,6 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "logg
 ring = "0.17"
 # Persistent self-signed identity.
 rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
-# Pairing QR.
-qrcode = "0.13"
-
 [profile.release]
 opt-level = 3
 lto = "fat"

@@ -11,7 +11,7 @@
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
-    BeginPaint, DeleteObject, EndPaint, FillRect, GetStockObject, HBRUSH, PAINTSTRUCT, SelectObject,
+    BeginPaint, DeleteObject, EndPaint, FillRect, HBRUSH, PAINTSTRUCT, SelectObject,
 };
 use windows::Win32::UI::Shell::{
     NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_MODIFY, NOTIFYICONDATAW,
@@ -19,11 +19,10 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-    GetCursorPos, GetMessageW, RegisterClassW, TrackPopupMenu, TranslateMessage, DispatchMessageW,
+    GetCursorPos, GetMessageW, TrackPopupMenu, TranslateMessage, DispatchMessageW,
     MSG, MF_STRING, TPM_RETURNCMD, TPM_RIGHTBUTTON, WS_EX_TOPMOST, WS_OVERLAPPED, WS_VISIBLE,
-    WM_COMMAND, WM_QUIT, WM_CLOSE, HICON,
+    WM_COMMAND, WM_QUIT, HICON,
 };
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging as wm;
 use windows::core::PCWSTR;
 
@@ -63,10 +62,8 @@ impl Tray {
         nid.uCallbackMessage = TRAY_MSG;
         nid.hIcon = icon;
         set_tip(&mut nid, "CS2 Accept");
-        unsafe {
-            if !unsafe { Shell_NotifyIconW(NIM_ADD, &nid) }.as_bool() {
-                return Err("Shell_NotifyIconW(NIM_ADD) failed.".to_string());
-            }
+        if !unsafe { Shell_NotifyIconW(NIM_ADD, &nid) }.as_bool() {
+            return Err("Shell_NotifyIconW(NIM_ADD) failed.".to_string());
         }
         Ok(Self {
             hwnd,
@@ -102,9 +99,9 @@ impl Tray {
         }
         let menu = unsafe { CreatePopupMenu() }.ok()?;
         unsafe {
-            AppendMenuW(menu, MF_STRING, CMD_OPEN as usize, windows::core::w!("Open phone"));
-            AppendMenuW(menu, MF_STRING, CMD_QR as usize, windows::core::w!("Show QR"));
-            AppendMenuW(menu, MF_STRING, CMD_QUIT as usize, windows::core::w!("Quit"));
+            let _ = AppendMenuW(menu, MF_STRING, CMD_OPEN as usize, windows::core::w!("Open phone"));
+            let _ = AppendMenuW(menu, MF_STRING, CMD_QR as usize, windows::core::w!("Show QR"));
+            let _ = AppendMenuW(menu, MF_STRING, CMD_QUIT as usize, windows::core::w!("Quit"));
         }
         let cmd = unsafe {
             TrackPopupMenu(
@@ -137,8 +134,8 @@ impl Tray {
                 break;
             }
             unsafe {
-                TranslateMessage(&msg);
-                DispatchMessageW(&msg);
+                let _ = TranslateMessage(&msg);
+                let _ = DispatchMessageW(&msg);
             }
         }
         Ok(())
@@ -283,7 +280,7 @@ unsafe extern "system" fn qr_wndproc(
             }
         }
         unsafe {
-            EndPaint(hwnd, &mut ps);
+            let _ = EndPaint(hwnd, &mut ps);
         }
         return windows::Win32::Foundation::LRESULT(0);
     }

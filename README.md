@@ -20,7 +20,7 @@ and an embedded phone SPA.
 | Detection | `find_button` (green BGRA flood fill) | same matcher ported 1:1, plus HSV/confidence/template helpers |
 | Gate | `VisualGate` (2 samples, 1 click/event, 2.5s staleness) | ported 1:1; verified by 20 selftest assertions |
 | Server | `http.server` + threaded SSE | hand-rolled HTTP/1.1 + rustls 1.3 + SSE, no tokio/axum |
-| Deps | many | ~44 transitive crates (9 are the `windows` family, irreducible) |
+| Deps | many | ~37 transitive crates (9 are the `windows` family, irreducible) |
 | Auth | per-start key | device tokens stored as SHA-256 hashes, rate-limited, audited |
 
 ## Build
@@ -88,8 +88,8 @@ phone.html         phone SPA (SSE + Accept button, key in URL fragment)
 
 ## Not implemented yet (tracked)
 
-- QR overlay generation wiring (tray shell is in place; `set_qr_matrix` hook
-  ready, `qrcode` dependency retained).
+- QR overlay matrix plumbing (`set_qr_matrix` / `qr_matrix`); the QR *code* is
+  supplied externally, so the `qrcode` crate is not a dependency.
 - Template PNG save/load (`template.png` path reserved; `png` dependency removed
   to respect the footprint budget — re-add when implementing).
 - Webhook egress (config keys reserved; `webpki-roots` removed pending).

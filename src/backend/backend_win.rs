@@ -191,11 +191,11 @@ pub fn capture_region(
     }
     if let Some(bitmap) = bitmap {
         unsafe {
-            DeleteObject(bitmap.into());
+            let _ = DeleteObject(bitmap.into());
         }
     }
     unsafe {
-        DeleteDC(dc);
+        let _ = DeleteDC(dc);
     }
     result
 }
